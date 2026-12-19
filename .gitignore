@@ -1,0 +1,19 @@
+# Dependency
+node_modules/
+
+# Environment & rahasia
+.env
+.env.*
+!.env.example
+
+# Log
+*.log
+npm-debug.log*
+
+# Build & test output
+dist/
+coverage/
+
+# OS
+.DS_Store
+Thumbs.db
