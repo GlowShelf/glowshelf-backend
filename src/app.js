@@ -4,6 +4,7 @@ const cors = require('cors');
 const { corsOrigin } = require('./config/env');
 const ApiError = require('./utils/ApiError');
 const authRoutes = require('./routes/auth.routes');
+const productRoutes = require('./routes/product.routes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
@@ -40,9 +41,9 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/products', productRoutes);
 
-// Lanjutan Progress 2:
-// app.use('/api/products', productRoutes);
+// Lanjutan Progress 2: POST, PUT, DELETE produk di product.routes.js
 
 app.use(notFound);
 app.use(errorHandler);
