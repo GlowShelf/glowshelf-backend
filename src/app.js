@@ -43,8 +43,6 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 
-// Lanjutan Progress 2: POST, PUT, DELETE produk di product.routes.js
-
 app.use(notFound);
 app.use(errorHandler);
 
