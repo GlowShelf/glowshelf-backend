@@ -17,3 +17,7 @@ coverage/
 # OS
 .DS_Store
 Thumbs.db
+
+# File upload lokal (foto produk user tidak di-commit ke Git)
+uploads/*
+!uploads/.gitkeep

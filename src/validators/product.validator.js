@@ -1,4 +1,9 @@
 const ApiError = require('../utils/ApiError');
+const {
+  MIN_PAO_MONTHS,
+  MAX_PAO_MONTHS,
+  todayLocalString,
+} = require('../utils/product-status');
 
 const ALLOWED_CATEGORIES = [
   'Cleanser',
@@ -72,6 +77,7 @@ function validateProductBody(req, res, next) {
     opened_date: rawOpenedDate,
     expiry_date: rawExpiryDate,
     usage_status: rawUsageStatus,
+    pao_months: rawPaoMonths,
     notes: rawNotes,
   } = req.body;
 
@@ -146,6 +152,29 @@ function validateProductBody(req, res, next) {
     }
   }
 
+  let paoMonths = null;
+  if (rawPaoMonths !== undefined && rawPaoMonths !== null && rawPaoMonths !== '') {
+    const isNumericString =
+      typeof rawPaoMonths === 'string' && /^\d+$/.test(rawPaoMonths.trim());
+    const numeric = typeof rawPaoMonths === 'number' ? rawPaoMonths : isNumericString ? Number(rawPaoMonths.trim()) : NaN;
+    if (!Number.isInteger(numeric) || numeric < MIN_PAO_MONTHS || numeric > MAX_PAO_MONTHS) {
+      errors.push(
+        `PAO (masa pakai setelah dibuka) harus berupa bilangan bulat ${MIN_PAO_MONTHS}-${MAX_PAO_MONTHS} bulan`
+      );
+    } else {
+      paoMonths = numeric;
+    }
+  }
+
+  // Normalisasi tanggal dibuka agar konsisten dengan status pemakaian:
+  // - Dipakai (opened) tanpa tanggal -> otomatis diisi tanggal hari ini.
+  // - Belum Dibuka (unopened) -> tanggal dibuka dikosongkan.
+  if (usageStatus === 'opened' && openedDate === null) {
+    openedDate = todayLocalString();
+  } else if (usageStatus === 'unopened') {
+    openedDate = null;
+  }
+
   if (errors.length > 0) {
     return next(new ApiError(400, 'Validasi produk gagal', errors));
   }
@@ -157,6 +186,7 @@ function validateProductBody(req, res, next) {
     opened_date: openedDate,
     expiry_date: expiryDate,
     usage_status: usageStatus,
+    pao_months: paoMonths,
     notes,
   };
 

@@ -6,7 +6,7 @@ const missing = required.filter((key) => !process.env[key]);
 if (missing.length > 0) {
   throw new Error(
     `Environment variable wajib belum diisi: ${missing.join(', ')}. ` +
-      'Salin glowshelf_backend/.env.example menjadi .env lalu isi nilainya.'
+      'Salin glowshelf-backend/.env.example menjadi .env lalu isi nilainya.'
   );
 }
 

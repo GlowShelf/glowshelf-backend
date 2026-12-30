@@ -5,7 +5,9 @@ const { corsOrigin } = require('./config/env');
 const ApiError = require('./utils/ApiError');
 const authRoutes = require('./routes/auth.routes');
 const productRoutes = require('./routes/product.routes');
+const routineRoutes = require('./routes/routine.routes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
+const { UPLOAD_DIR } = require('./middleware/upload');
 
 const app = express();
 
@@ -32,6 +34,10 @@ app.use(
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 
+// Static route untuk foto produk di folder uploads.
+// Sengaja tanpa JWT karena widget Image.network di Flutter tidak mengirim header Authorization.
+app.use('/uploads', express.static(UPLOAD_DIR));
+
 app.get('/api/health', (req, res) => {
   res.json({
     success: true,
@@ -42,6 +48,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
+app.use('/api/routines', routineRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
