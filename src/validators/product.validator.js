@@ -38,10 +38,10 @@ function validateProductQuery(req, res, next) {
   const errors = [];
 
   if (category !== undefined && category !== '') {
-    if (typeof category !== 'string' || !ALLOWED_CATEGORIES.includes(category)) {
-      errors.push(
-        `Kategori tidak valid. Pilihan: ${ALLOWED_CATEGORIES.join(', ')}`
-      );
+    if (typeof category !== 'string') {
+      errors.push('Parameter category harus berupa teks');
+    } else if (category.trim().length > 50) {
+      errors.push('Parameter category maksimal 50 karakter');
     }
   }
 
@@ -98,10 +98,10 @@ function validateProductBody(req, res, next) {
   }
 
   const category = typeof rawCategory === 'string' ? rawCategory.trim() : '';
-  if (!ALLOWED_CATEGORIES.includes(category)) {
-    errors.push(
-      `Kategori tidak valid. Pilihan: ${ALLOWED_CATEGORIES.join(', ')}`
-    );
+  if (!category) {
+    errors.push('Kategori wajib diisi');
+  } else if (category.length > 50) {
+    errors.push('Kategori maksimal 50 karakter');
   }
 
   let openedDate = null;
