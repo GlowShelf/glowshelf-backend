@@ -5,7 +5,14 @@
 -- Kompatibel dengan MariaDB (XAMPP) maupun MySQL 8.
 -- ============================================================
 
-USE glowshelf;
+-- Pilih database yang aktif. Di lokal (tanpa DB dipilih) fallback ke 'glowshelf'.
+-- Di Railway, jalankan dengan database yang sesuai DB_NAME, misalnya:
+--   mysql -h "$MYSQLHOST" -u "$MYSQLUSER" -p"$MYSQLPASSWORD" "$MYSQLDATABASE" < database/migration_progress2.sql
+SET @target_db = IFNULL(DATABASE(), 'glowshelf');
+SET @use_sql = CONCAT('USE `', REPLACE(@target_db, '`', ''), '`');
+PREPARE stmt_use FROM @use_sql;
+EXECUTE stmt_use;
+DEALLOCATE PREPARE stmt_use;
 
 -- 1. Tambah kolom image_url ke skincare_products hanya jika belum ada.
 SELECT IF(
@@ -95,6 +102,25 @@ SELECT IF(
       AND COLUMN_NAME = 'pao_months'
   ),
   'ALTER TABLE skincare_products ADD COLUMN pao_months INT NULL AFTER usage_status',
+  'SELECT 1'
+) INTO @migration_sql;
+
+PREPARE stmt FROM @migration_sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+-- 5. Ubah category dari ENUM menjadi VARCHAR(50) agar kategori custom ("Lainnya...")
+--    bisa tersimpan tanpa mengubah kategori bawaan yang sudah ada.
+SELECT IF(
+  EXISTS (
+    SELECT 1
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'skincare_products'
+      AND COLUMN_NAME = 'category'
+      AND DATA_TYPE = 'enum'
+  ),
+  'ALTER TABLE skincare_products MODIFY COLUMN category VARCHAR(50) NOT NULL',
   'SELECT 1'
 ) INTO @migration_sql;
 

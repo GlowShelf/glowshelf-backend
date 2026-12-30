@@ -13,6 +13,7 @@ const {
   validateProductId,
   validateProductBody,
 } = require('../src/validators/product.validator');
+const { todayLocalString } = require('../src/utils/product-status');
 
 function runQueryValidator(query) {
   const req = { query };
@@ -56,10 +57,16 @@ test('validateProductQuery menerima query kosong dan kategori valid', () => {
   }
 });
 
-test('validateProductQuery menolak kategori tidak dikenal', () => {
-  const { nextError } = runQueryValidator({ category: 'Lipstick' });
-  assert.equal(nextError.statusCode, 400);
-  assert.ok(nextError.details.length > 0);
+test('validateProductQuery menerima kategori custom dan menolak kategori tidak valid', () => {
+  assert.equal(runQueryValidator({ category: 'Lipstick' }).nextError, undefined);
+  assert.equal(runQueryValidator({ category: 'Eye Cream' }).nextError, undefined);
+
+  const tooLong = runQueryValidator({ category: 'x'.repeat(51) });
+  assert.equal(tooLong.nextError.statusCode, 400);
+  assert.ok(tooLong.nextError.details.length > 0);
+
+  const nonString = runQueryValidator({ category: 123 });
+  assert.equal(nonString.nextError.statusCode, 400);
 });
 
 test('validateProductId menerima integer positif dan menolak nilai tidak valid', () => {
@@ -89,9 +96,10 @@ test('validateProductBody menormalkan payload produk yang valid', () => {
     product_name: 'Niacinamide 10%',
     brand: 'The Ordinary',
     category: 'Serum',
-    opened_date: null,
+    opened_date: todayLocalString(),
     expiry_date: '2027-06-30',
     usage_status: 'opened',
+    pao_months: null,
     notes: null,
   });
 });
@@ -108,11 +116,24 @@ test('validateProductBody memakai default usage_status unopened jika kosong', ()
   assert.equal(req.validatedProduct.usage_status, ALLOWED_USAGE_STATUSES[0]);
 });
 
-test('validateProductBody menolak field wajib kosong, tanggal tidak valid, dan enum salah', () => {
+test('validateProductBody menerima kategori custom', () => {
+  const { req, nextError } = runBodyValidator({
+    product_name: 'Eye Cream',
+    brand: 'Lokal',
+    category: 'Eye Cream',
+    expiry_date: '2027-06-30',
+    usage_status: 'unopened',
+  });
+
+  assert.equal(nextError, undefined);
+  assert.equal(req.validatedProduct.category, 'Eye Cream');
+});
+
+test('validateProductBody menolak field wajib kosong, tanggal tidak valid, kategori terlalu panjang, dan enum salah', () => {
   const { nextError } = runBodyValidator({
     product_name: '   ',
     brand: '',
-    category: 'Parfum',
+    category: 'x'.repeat(51),
     opened_date: '2026-02-30',
     expiry_date: '30-12-2026',
     usage_status: 'expired',

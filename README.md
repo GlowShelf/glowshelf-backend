@@ -97,7 +97,7 @@ CREATE DATABASE IF NOT EXISTS glowshelf
 ```
 
 ### A. Database baru (belum punya tabel apa pun)
-Jalankan `schema.sql` (sudah memuat kolom `image_url` dan tabel `routines` versi lengkap), lalu opsional `seed.sql` untuk data lokal:
+Jalankan `schema.sql` (sudah memuat `pao_months`, `image_url`, `category VARCHAR(50)`, dan tabel `routines` versi lengkap), lalu opsional `seed.sql` untuk data lokal:
 ```bash
 # Contoh XAMPP Windows (dari root glowshelf-backend):
 C:\xampp\mysql\bin\mysql.exe -u root glowshelf < database/schema.sql
@@ -117,13 +117,16 @@ Gunakan file `database/migration_progress2.sql` — **aman dijalankan berulang k
 C:\xampp\mysql\bin\mysql.exe -u root --default-character-set=utf8mb4 < database/migration_progress2.sql
 ```
 File ini melakukan:
-1. Menambahkan kolom `image_url VARCHAR(255) NULL` ke `skincare_products` jika belum ada.
-2. Membuat tabel `routines` (lengkap dengan `notes`, foreign key `ON DELETE CASCADE` ke `users` dan `skincare_products`) jika belum ada.
-3. Menambahkan kolom `notes VARCHAR(255) NULL` ke tabel `routines` yang sudah terlanjur dibuat tanpa kolom `notes`.
+1. Memilih database aktif (fallback `glowshelf` bila belum ada database dipilih; di Railway cukup sertakan `$MYSQLDATABASE` saat menjalankan `mysql`).
+2. Menambahkan kolom `image_url VARCHAR(255) NULL` ke `skincare_products` jika belum ada.
+3. Membuat tabel `routines` (lengkap dengan `notes`, foreign key `ON DELETE CASCADE` ke `users` dan `skincare_products`) jika belum ada.
+4. Menambahkan kolom `notes VARCHAR(255) NULL` ke tabel `routines` yang sudah terlanjur dibuat tanpa kolom `notes`.
+5. Menambahkan kolom `pao_months INT NULL` ke `skincare_products` jika belum ada.
+6. Mengubah `skincare_products.category` dari `ENUM` menjadi `VARCHAR(50) NOT NULL` agar kategori custom ("Lainnya...") bisa tersimpan.
 
 ### Struktur Tabel Utama
 - **`users`**: `id BIGINT UNSIGNED PK`, `name`, `npm`, `email UNIQUE`, `password_hash`, `created_at`, `updated_at`.
-- **`skincare_products`**: `id BIGINT UNSIGNED PK`, `user_id FK -> users(id)`, `product_name`, `brand`, `category`, `opened_date DATE NULL`, `expiry_date DATE`, `usage_status ENUM('unopened','opened','finished')`, `notes TEXT NULL`, `image_url VARCHAR(255) NULL`, `created_at`, `updated_at`.
+- **`skincare_products`**: `id BIGINT UNSIGNED PK`, `user_id FK -> users(id)`, `product_name`, `brand`, `category VARCHAR(50)`, `opened_date DATE NULL`, `expiry_date DATE`, `usage_status ENUM('unopened','opened','finished')`, `pao_months INT NULL`, `notes TEXT NULL`, `image_url VARCHAR(255) NULL`, `created_at`, `updated_at`.
 - **`routines`**: `id BIGINT UNSIGNED PK`, `user_id BIGINT UNSIGNED NOT NULL`, `product_id BIGINT UNSIGNED NOT NULL`, `time_of_day ENUM('AM','PM') NOT NULL`, `step_order INT UNSIGNED NOT NULL DEFAULT 1`, `notes VARCHAR(255) NULL`, `created_at`, `updated_at`.
   - FK `user_id -> users(id) ON DELETE CASCADE`
   - FK `product_id -> skincare_products(id) ON DELETE CASCADE` (menghapus produk otomatis menghapus rutinitas terkait)
@@ -352,7 +355,7 @@ Service MySQL di Railway menyediakan variabel `MYSQLHOST`, `MYSQLPORT`, `MYSQLUS
 - `CORS_ORIGIN` = `*` (mobile native tidak mengirim header `Origin`)
 - `PORT` tidak perlu diatur manual (Railway mengisinya otomatis, dan `src/server.js` memakai `process.env.PORT`).
 
-Railway menjalankan `npm start` (`node src/server.js`) secara default dari root service. Setelah service MySQL aktif, jalankan `database/schema.sql` (database baru) atau `database/migration_progress2.sql` (migrasi) terhadap database Railway — **jangan import `seed.sql` ke production**.
+Railway menjalankan `npm start` (`node src/server.js`) secara default dari root service. Setelah service MySQL aktif, jalankan `database/schema.sql` (database baru) atau `database/migration_progress2.sql` (migrasi) terhadap database Railway dengan menyertakan nama database dari `MYSQLDATABASE` (mis. `mysql -h "$MYSQLHOST" -P "$MYSQLPORT" -u "$MYSQLUSER" -p"$MYSQLPASSWORD" "$MYSQLDATABASE" < database/migration_progress2.sql`) **jangan import `seed.sql` ke production**.
 
 ### Risiko Penyimpanan Lokal `/uploads` di Railway (WAJIB DIPERHATIKAN)
 

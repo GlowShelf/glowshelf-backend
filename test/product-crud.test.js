@@ -14,6 +14,7 @@ process.env.JWT_SECRET ||= 'test_secret_bukan_untuk_production';
 
 const app = require('../src/app');
 const { pool } = require('../src/config/database');
+const { todayLocalString } = require('../src/utils/product-status');
 const { signToken } = require('../src/middleware/auth');
 const { UPLOAD_DIR } = require('../src/middleware/upload');
 
@@ -187,7 +188,7 @@ test('CRUD Produk + Upload Foto (integrasi HTTP penuh dengan stub pool.execute)'
   let firstImageUrl;
   let secondImageUrl;
 
-  await t.test('POST multipart dengan foto PNG (field null menjadi "") menyimpan image_url', async () => {
+  await t.test('POST multipart dengan foto PNG (field null menjadi "") menyimpan image_url dan menormalkan tanggal dibuka', async () => {
     const res = await fetch(`${baseUrl}/api/products`, {
       method: 'POST',
       headers: authA,
@@ -206,7 +207,7 @@ test('CRUD Produk + Upload Foto (integrasi HTTP penuh dengan stub pool.execute)'
     assert.equal(body.success, true);
     assert.equal(body.data.product.product_name, 'Niacinamide Serum');
     assert.equal(body.data.product.user_id, userA.id);
-    assert.equal(body.data.product.opened_date, null);
+    assert.equal(body.data.product.opened_date, todayLocalString());
     assert.equal(body.data.product.notes, null);
     assert.match(body.data.product.image_url, /^\/uploads\/product_.+\.png$/);
 
@@ -307,7 +308,7 @@ test('CRUD Produk + Upload Foto (integrasi HTTP penuh dengan stub pool.execute)'
       method: 'POST',
       headers: authA,
       body: buildMultipart({
-        fields: { ...validFields, category: 'Parfum' },
+        fields: { ...validFields, expiry_date: '2026-02-30' },
         image: { bytes: PNG_BYTES, mimeType: 'image/png', filename: 'orphan.png' },
       }),
     });

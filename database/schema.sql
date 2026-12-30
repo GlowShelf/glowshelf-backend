@@ -26,14 +26,8 @@ CREATE TABLE IF NOT EXISTS skincare_products (
   user_id BIGINT UNSIGNED NOT NULL,
   product_name VARCHAR(150) NOT NULL,
   brand VARCHAR(100) NOT NULL,
-  category ENUM(
-    'Cleanser',
-    'Toner',
-    'Serum',
-    'Moisturizer',
-    'Sunscreen',
-    'Mask'
-  ) NOT NULL,
+  -- VARCHAR agar kategori bawaan maupun kategori custom ("Lainnya...") bisa tersimpan.
+  category VARCHAR(50) NOT NULL,
   opened_date DATE NULL,
   expiry_date DATE NOT NULL,
   usage_status ENUM('unopened', 'opened', 'finished') NOT NULL DEFAULT 'unopened',
